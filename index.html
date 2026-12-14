@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenPOS — Open Source POS Software for Every Business</title>
+<style>
+  :root{
+    --bg:#f4f6f8; --card:#ffffff; --ink:#1c2733; --muted:#6b7a89;
+    --accent:#0e9f6e; --accent-dark:#0b7d57; --danger:#e02424;
+    --border:#e2e8f0; --header:#12212f;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;}
+  body{background:var(--bg); color:var(--ink);}
+  header{background:var(--header); color:#fff; display:flex; align-items:center; gap:18px; padding:12px 20px; flex-wrap:wrap;}
+  header .logo{font-size:20px; font-weight:700; letter-spacing:.3px;}
+  header .logo span{color:var(--accent);}
+  header .store{color:#b9c7d4; font-size:14px;}
+  header nav{margin-left:auto; display:flex; gap:8px; flex-wrap:wrap;}
+  header nav button{background:transparent; color:#dbe5ee; border:1px solid #2c4256; padding:8px 16px; border-radius:8px; cursor:pointer; font-size:14px;}
+  header nav button.active{background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600;}
+  main{padding:18px; max-width:1400px; margin:0 auto;}
+  .view{display:none;} .view.active{display:block;}
+  /* POS layout */
+  .pos{display:grid; grid-template-columns:1fr 380px; gap:18px; align-items:start;}
+  @media(max-width:900px){.pos{grid-template-columns:1fr;}}
+  .panel{background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px;}
+  .toolbar{display:flex; gap:10px; margin-bottom:14px; flex-wrap:wrap;}
+  .toolbar input[type=search],.toolbar input[type=text]{flex:1; min-width:160px; padding:10px 12px; border:1px solid var(--border); border-radius:8px; font-size:15px;}
+  .cats{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;}
+  .cats button{padding:6px 14px; border-radius:999px; border:1px solid var(--border); background:#fff; cursor:pointer; font-size:13px;}
+  .cats button.active{background:var(--ink); color:#fff; border-color:var(--ink);}
+  .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px;}
+  .product{border:1px solid var(--border); border-radius:10px; padding:14px; cursor:pointer; background:#fff; transition:.15s;}
+  .product:hover{border-color:var(--accent); box-shadow:0 2px 10px rgba(14,159,110,.15);}
+  .product .name{font-weight:600; font-size:15px; margin-bottom:4px;}
+  .product .cat{color:var(--muted); font-size:12px; margin-bottom:8px;}
+  .product .price{color:var(--accent-dark); font-weight:700; font-size:16px;}
+  .product .stock{color:var(--muted); font-size:12px; margin-top:2px;}
+  .product.out{opacity:.45; pointer-events:none;}
+  /* Cart */
+  .cart h2{font-size:17px; margin-bottom:12px;}
+  .cart-items{min-height:120px; max-height:320px; overflow:auto;}
+  .cart-item{display:flex; align-items:center; gap:8px; padding:8px 0; border-bottom:1px dashed var(--border);}
+  .cart-item .nm{flex:1; font-size:14px;}
+  .cart-item .nm small{display:block; color:var(--muted);}
+  .qty{display:flex; align-items:center; gap:6px;}
+  .qty button{width:26px; height:26px; border-radius:6px; border:1px solid var(--border); background:#fff; cursor:pointer; font-size:15px;}
+  .cart-item .amt{width:76px; text-align:right; font-weight:600; font-size:14px;}
+  .empty{color:var(--muted); text-align:center; padding:34px 0; font-size:14px;}
+  .totals{margin-top:14px; font-size:14px;}
+  .totals .row{display:flex; justify-content:space-between; padding:4px 0;}
+  .totals .grand{font-size:20px; font-weight:800; border-top:2px solid var(--ink); margin-top:8px; padding-top:10px;}
+  .field{margin-top:10px;}
+  .field label{display:block; font-size:12px; color:var(--muted); margin-bottom:4px;}
+  .field input,.field select{width:100%; padding:9px 10px; border:1px solid var(--border); border-radius:8px; font-size:14px;}
+  .pay-methods{display:flex; gap:8px; margin-top:12px;}
+  .pay-methods button{flex:1; padding:10px; border:1px solid var(--border); background:#fff; border-radius:8px; cursor:pointer; font-size:14px;}
+  .pay-methods button.active{background:var(--ink); color:#fff; border-color:var(--ink); font-weight:600;}
+  .checkout{width:100%; margin-top:14px; padding:15px; background:var(--accent); color:#fff; border:none; border-radius:10px; font-size:17px; font-weight:700; cursor:pointer;}
+  .checkout:hover{background:var(--accent-dark);}
+  .checkout:disabled{background:#b9c7d4; cursor:not-allowed;}
+  .clear{width:100%; margin-top:8px; padding:9px; background:#fff; color:var(--danger); border:1px solid var(--border); border-radius:8px; cursor:pointer;}
+  /* Tables / forms */
+  table{width:100%; border-collapse:collapse; font-size:14px;}
+  th,td{text-align:left; padding:9px 8px; border-bottom:1px solid var(--border);}
+  th{color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.4px;}
+  .btn{padding:8px 16px; border:none; border-radius:8px; cursor:pointer; font-size:14px; font-weight:600;}
+  .btn.primary{background:var(--accent); color:#fff;}
+  .btn.ghost{background:#fff; border:1px solid var(--border);}
+  .btn.danger{background:#fff; color:var(--danger); border:1px solid var(--border);}
+  .form-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-bottom:16px;}
+  .stat-row{display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:14px; margin-bottom:18px;}
+  .stat{background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px;}
+  .stat .v{font-size:26px; font-weight:800;}
+  .stat .l{color:var(--muted); font-size:13px; margin-top:2px;}
+  /* Receipt modal */
+  .modal{display:none; position:fixed; inset:0; background:rgba(10,20,30,.55); align-items:center; justify-content:center; z-index:50;}
+  .modal.open{display:flex;}
+  .receipt{background:#fff; width:340px; max-width:92vw; border-radius:12px; padding:22px; font-size:14px;}
+  .receipt h3{text-align:center; margin-bottom:2px;}
+  .receipt .sub{text-align:center; color:var(--muted); font-size:12px; margin-bottom:12px;}
+  .receipt .line{display:flex; justify-content:space-between; padding:3px 0;}
+  .receipt .sep{border-top:1px dashed #bbb; margin:10px 0;}
+  .receipt .grand{font-weight:800; font-size:16px;}
+  .receipt .actions{display:flex; gap:8px; margin-top:16px;}
+  .receipt .actions button{flex:1;}
+  @media print{
+    body *{visibility:hidden;}
+    .receipt,.receipt *{visibility:visible;}
+    .receipt{position:absolute; left:0; top:0; width:100%; box-shadow:none;}
+    .receipt .actions{display:none;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Open<span>POS</span></div>
+  <div class="store" id="storeLabel">My Store</div>
+  <nav>
+    <button data-view="pos" class="active">Point of Sale</button>
+    <button data-view="products">Products</button>
+    <button data-view="sales">Sales</button>
+    <button data-view="settings">Settings</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ============ POS VIEW ============ -->
+  <section id="view-pos" class="view active">
+    <div class="pos">
+      <div class="panel">
+        <div class="toolbar">
+          <input type="search" id="search" placeholder="Search products by name or SKU…">
+          <input type="text" id="barcode" placeholder="Scan / type barcode + Enter" style="flex:0 1 220px;">
+        </div>
+        <div class="cats" id="cats"></div>
+        <div class="grid" id="productGrid"></div>
+      </div>
+
+      <div class="panel cart">
+        <h2>Current Sale</h2>
+        <div class="cart-items" id="cartItems"><div class="empty">Cart is empty.<br>Click a product to add it.</div></div>
+        <div class="totals">
+          <div class="row"><span>Subtotal</span><span id="tSub">0.00</span></div>
+          <div class="row"><span>Discount</span><span id="tDisc">-0.00</span></div>
+          <div class="row"><span id="tTaxLabel">Tax</span><span id="tTax">0.00</span></div>
+          <div class="row grand"><span>Total</span><span id="tGrand">0.00</span></div>
+        </div>
+        <div class="field">
+          <label>Discount %</label>
+          <input type="number" id="discount" min="0" max="100" step="0.5" value="0">
+        </div>
+        <div class="pay-methods" id="payMethods">
+          <button data-method="Cash" class="active">Cash</button>
+          <button data-method="Card">Card</button>
+          <button data-method="Other">Other</button>
+        </div>
+        <div class="field">
+          <label>Amount tendered (cash)</label>
+          <input type="number" id="tendered" min="0" step="0.01" placeholder="0.00">
+        </div>
+        <div class="totals"><div class="row"><span>Change due</span><strong id="tChange">0.00</strong></div></div>
+        <button class="checkout" id="checkoutBtn" disabled>Charge</button>
+        <button class="clear" id="clearBtn">Clear cart</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PRODUCTS VIEW ============ -->
+  <section id="view-products" class="view">
+    <div class="panel">
+      <h2 style="margin-bottom:14px;">Add / Edit Product</h2>
+      <div class="form-grid">
+        <div class="field" style="margin:0;"><label>Name *</label><input id="pName" type="text" placeholder="e.g. Coca-Cola 500ml"></div>
+        <div class="field" style="margin:0;"><label>Price *</label><input id="pPrice" type="number" min="0" step="0.01" placeholder="0.00"></div>
+        <div class="field" style="margin:0;"><label>Category</label><input id="pCat" type="text" placeholder="e.g. Drinks"></div>
+        <div class="field" style="margin:0;"><label>SKU / Barcode</label><input id="pSku" type="text" placeholder="e.g. 5449000000996"></div>
+        <div class="field" style="margin:0;"><label>Stock qty</label><input id="pStock" type="number" min="0" step="1" placeholder="0"></div>
+      </div>
+      <button class="btn primary" id="saveProductBtn">Save Product</button>
+      <button class="btn ghost" id="cancelEditBtn" style="display:none;">Cancel edit</button>
+    </div>
+    <div class="panel" style="margin-top:18px;">
+      <h2 style="margin-bottom:10px;">Inventory</h2>
+      <table>
+        <thead><tr><th>Name</th><th>Category</th><th>SKU</th><th>Price</th><th>Stock</th><th></th></tr></thead>
+        <tbody id="productTable"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============ SALES VIEW ============ -->
+  <section id="view-sales" class="view">
+    <div class="stat-row">
+      <div class="stat"><div class="v" id="statToday">0.00</div><div class="l">Sales today</div></div>
+      <div class="stat"><div class="v" id="statCount">0</div><div class="l">Transactions today</div></div>
+      <div class="stat"><div class="v" id="statAll">0.00</div><div class="l">All-time sales</div></div>
+      <div class="stat"><div class="v" id="statItems">0</div><div class="l">Products in catalog</div></div>
+    </div>
+    <div class="panel">
+      <h2 style="margin-bottom:10px;">Recent Sales</h2>
+      <table>
+        <thead><tr><th>Receipt</th><th>Date / Time</th><th>Items</th><th>Method</th><th>Total</th></tr></thead>
+        <tbody id="salesTable"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============ SETTINGS VIEW ============ -->
+  <section id="view-settings" class="view">
+    <div class="panel" style="max-width:560px;">
+      <h2 style="margin-bottom:14px;">Store Settings</h2>
+      <div class="field"><label>Store name</label><input id="sStore" type="text"></div>
+      <div class="field"><label>Currency symbol</label><input id="sCurrency" type="text" placeholder="$  £  €  Rs"></div>
+      <div class="field"><label>Tax rate %</label><input id="sTax" type="number" min="0" step="0.1"></div>
+      <button class="btn primary" id="saveSettingsBtn" style="margin-top:16px;">Save Settings</button>
+      <div class="sep" style="border-top:1px solid var(--border); margin:22px 0;"></div>
+      <h3 style="margin-bottom:8px;">Data</h3>
+      <p style="color:var(--muted); font-size:13px; margin-bottom:12px;">All data is stored locally in this browser. Export a backup regularly.</p>
+      <button class="btn ghost" id="exportBtn">Export backup (JSON)</button>
+      <button class="btn danger" id="wipeBtn">Erase all data</button>
+    </div>
+  </section>
+</main>
+
+<!-- Receipt modal -->
+<div class="modal" id="receiptModal">
+  <div class="receipt" id="receiptBox"></div>
+</div>
+
+<script>
+"use strict";
+/* ================= OpenPOS — free & open source (MIT) =================
+   Single-file point of sale. No server, no build step, works offline.
+   Data lives in the browser's localStorage.                        */
+
+const $ = id => document.getElementById(id);
+const money = n => settings.currency + Number(n || 0).toFixed(2);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+/* ---------- State ---------- */
+let settings = JSON.parse(localStorage.getItem("pos_settings") || "null") ||
+  { storeName: "My Store", currency: "$", taxRate: 0 };
+
+let products = JSON.parse(localStorage.getItem("pos_products") || "null");
+if (!products) {
+  products = [
+    { id: uid(), name: "Coca-Cola 500ml",  price: 1.50, category: "Drinks",  sku: "1001", stock: 48 },
+    { id: uid(), name: "Mineral Water 1L", price: 0.80, category: "Drinks",  sku: "1002", stock: 60 },
+    { id: uid(), name: "White Bread",      price: 1.20, category: "Bakery",  sku: "2001", stock: 25 },
+    { id: uid(), name: "Croissant",        price: 2.00, category: "Bakery",  sku: "2002", stock: 18 },
+    { id: uid(), name: "Milk 1L",          price: 1.10, category: "Dairy",   sku: "3001", stock: 30 },
+    { id: uid(), name: "Eggs (12)",        price: 3.40, category: "Dairy",   sku: "3002", stock: 20 },
+    { id: uid(), name: "Rice 1kg",         price: 2.75, category: "Grocery", sku: "4001", stock: 40 },
+    { id: uid(), name: "Sugar 1kg",        price: 1.60, category: "Grocery", sku: "4002", stock: 35 },
+    { id: uid(), name: "Coffee 250g",      price: 5.99, category: "Grocery", sku: "4003", stock: 15 },
+    { id: uid(), name: "Notebook A5",      price: 2.50, category: "Stationery", sku: "5001", stock: 50 }
+  ];
+  saveProducts();
+}
+let sales = JSON.parse(localStorage.getItem("pos_sales") || "[]");
+let cart = {};            // productId -> qty
+let payMethod = "Cash";
+let activeCat = "All";
+let editingId = null;
+
+function saveProducts(){ localStorage.setItem("pos_products", JSON.stringify(products)); }
+function saveSales(){ localStorage.setItem("pos_sales", JSON.stringify(sales)); }
+function saveSettings(){ localStorage.setItem("pos_settings", JSON.stringify(settings)); }
+
+/* ---------- Navigation ---------- */
+document.querySelectorAll("header nav button").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll("header nav button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    $("view-" + btn.dataset.view).classList.add("active");
+    if (btn.dataset.view === "sales") renderSales();
+    if (btn.dataset.view === "products") renderProductTable();
+  };
+});
+
+/* ---------- POS: product grid ---------- */
+function categories(){
+  return ["All", ...new Set(products.map(p => p.category || "General"))];
+}
+function renderCats(){
+  $("cats").innerHTML = categories().map(c =>
+    `<button class="${c === activeCat ? "active" : ""}" data-cat="${c}">${c}</button>`).join("");
+  $("cats").querySelectorAll("button").forEach(b =>
+    b.onclick = () => { activeCat = b.dataset.cat; renderCats(); renderGrid(); });
+}
+function renderGrid(){
+  const q = $("search").value.trim().toLowerCase();
+  const list = products.filter(p =>
+    (activeCat === "All" || (p.category || "General") === activeCat) &&
+    (!q || p.name.toLowerCase().includes(q) || (p.sku || "").toLowerCase().includes(q)));
+  $("productGrid").innerHTML = list.length ? list.map(p => `
+    <div class="product ${p.stock <= 0 ? "out" : ""}" data-id="${p.id}">
+      <div class="name">${p.name}</div>
+      <div class="cat">${p.category || "General"}</div>
+      <div class="price">${money(p.price)}</div>
+      <div class="stock">${p.stock > 0 ? p.stock + " in stock" : "Out of stock"}</div>
+    </div>`).join("")
+    : `<div class="empty">No products found.</div>`;
+  $("productGrid").querySelectorAll(".product").forEach(el =>
+    el.onclick = () => addToCart(el.dataset.id));
+}
+$("search").oninput = renderGrid;
+$("barcode").onkeydown = e => {
+  if (e.key !== "Enter") return;
+  const code = e.target.value.trim();
+  const p = products.find(p => (p.sku || "") === code);
+  if (p) addToCart(p.id);
+  else alert("No product with SKU / barcode: " + code);
+  e.target.value = "";
+};
+
+/* ---------- Cart ---------- */
+function addToCart(id){
+  const p = products.find(p => p.id === id);
+  if (!p) return;
+  const inCart = cart[id] || 0;
+  if (inCart >= p.stock) { alert("Not enough stock for " + p.name); return; }
+  cart[id] = inCart + 1;
+  renderCart();
+}
+function setQty(id, qty){
+  const p = products.find(p => p.id === id);
+  if (qty <= 0) delete cart[id];
+  else if (qty > p.stock) { alert("Not enough stock for " + p.name); return; }
+  else cart[id] = qty;
+  renderCart();
+}
+function cartTotals(){
+  let subtotal = 0, items = 0;
+  for (const [id, qty] of Object.entries(cart)) {
+    const p = products.find(p => p.id === id);
+    if (p) { subtotal += p.price * qty; items += qty; }
+  }
+  const discPct = Math.min(100, Math.max(0, parseFloat($("discount").value) || 0));
+  const discount = subtotal * discPct / 100;
+  const tax = (subtotal - discount) * (settings.taxRate || 0) / 100;
+  return { subtotal, discount, tax, total: subtotal - discount + tax, items };
+}
+function renderCart(){
+  const entries = Object.entries(cart);
+  $("cartItems").innerHTML = entries.length ? entries.map(([id, qty]) => {
+    const p = products.find(p => p.id === id);
+    return `<div class="cart-item">
+      <div class="nm">${p.name}<small>${money(p.price)} each</small></div>
+      <div class="qty">
+        <button data-act="dec" data-id="${id}">−</button><span>${qty}</span>
+        <button data-act="inc" data-id="${id}">+</button>
+      </div>
+      <div class="amt">${money(p.price * qty)}</div>
+    </div>`;
+  }).join("") : `<div class="empty">Cart is empty.<br>Click a product to add it.</div>`;
+  $("cartItems").querySelectorAll("button").forEach(b =>
+    b.onclick = () => setQty(b.dataset.id, (cart[b.dataset.id] || 0) + (b.dataset.act === "inc" ? 1 : -1)));
+
+  const t = cartTotals();
+  $("tSub").textContent = money(t.subtotal);
+  $("tDisc").textContent = "-" + money(t.discount);
+  $("tTaxLabel").textContent = "Tax (" + (settings.taxRate || 0) + "%)";
+  $("tTax").textContent = money(t.tax);
+  $("tGrand").textContent = money(t.total);
+  const tendered = parseFloat($("tendered").value) || 0;
+  $("tChange").textContent = money(Math.max(0, tendered - t.total));
+  $("checkoutBtn").disabled = t.items === 0;
+  $("checkoutBtn").textContent = t.items ? "Charge " + money(t.total) : "Charge";
+}
+$("discount").oninput = renderCart;
+$("tendered").oninput = renderCart;
+$("clearBtn").onclick = () => { cart = {}; $("discount").value = 0; $("tendered").value = ""; renderCart(); };
+$("payMethods").querySelectorAll("button").forEach(b =>
+  b.onclick = () => {
+    payMethod = b.dataset.method;
+    $("payMethods").querySelectorAll("button").forEach(x => x.classList.remove("active"));
+    b.classList.add("active");
+  });
+
+/* ---------- Checkout ---------- */
+$("checkoutBtn").onclick = () => {
+  const t = cartTotals();
+  if (!t.items) return;
+  const tendered = parseFloat($("tendered").value) || 0;
+  if (payMethod === "Cash" && tendered > 0 && tendered < t.total) {
+    alert("Amount tendered is less than the total."); return;
+  }
+  const sale = {
+    id: "R-" + (sales.length + 1).toString().padStart(5, "0"),
+    time: new Date().toISOString(),
+    items: Object.entries(cart).map(([id, qty]) => {
+      const p = products.find(p => p.id === id);
+      return { name: p.name, price: p.price, qty };
+    }),
+    subtotal: t.subtotal, discount: t.discount, tax: t.tax, total: t.total,
+    method: payMethod,
+    tendered: payMethod === "Cash" ? tendered : t.total,
+    change: payMethod === "Cash" ? Math.max(0, tendered - t.total) : 0
+  };
+  // Deduct stock
+  for (const [id, qty] of Object.entries(cart)) {
+    const p = products.find(p => p.id === id);
+    if (p) p.stock -= qty;
+  }
+  sales.unshift(sale);
+  saveProducts(); saveSales();
+  cart = {}; $("discount").value = 0; $("tendered").value = "";
+  renderCart(); renderGrid();
+  showReceipt(sale);
+};
+function showReceipt(sale){
+  const d = new Date(sale.time);
+  $("receiptBox").innerHTML = `
+    <h3>${settings.storeName}</h3>
+    <div class="sub">${sale.id} · ${d.toLocaleString()}</div>
+    ${sale.items.map(i => `<div class="line"><span>${i.name} × ${i.qty}</span><span>${money(i.price * i.qty)}</span></div>`).join("")}
+    <div class="sep"></div>
+    <div class="line"><span>Subtotal</span><span>${money(sale.subtotal)}</span></div>
+    ${sale.discount ? `<div class="line"><span>Discount</span><span>-${money(sale.discount)}</span></div>` : ""}
+    ${sale.tax ? `<div class="line"><span>Tax</span><span>${money(sale.tax)}</span></div>` : ""}
+    <div class="line grand"><span>Total</span><span>${money(sale.total)}</span></div>
+    <div class="line"><span>Paid (${sale.method})</span><span>${money(sale.tendered)}</span></div>
+    ${sale.change ? `<div class="line"><span>Change</span><span>${money(sale.change)}</span></div>` : ""}
+    <div class="sub" style="margin-top:12px;">Thank you for your business!</div>
+    <div class="actions">
+      <button class="btn ghost" onclick="window.print()">Print</button>
+      <button class="btn primary" onclick="document.getElementById('receiptModal').classList.remove('open')">Done</button>
+    </div>`;
+  $("receiptModal").classList.add("open");
+}
+$("receiptModal").onclick = e => { if (e.target.id === "receiptModal") e.target.classList.remove("open"); };
+
+/* ---------- Products admin ---------- */
+function renderProductTable(){
+  $("productTable").innerHTML = products.map(p => `
+    <tr>
+      <td><strong>${p.name}</strong></td><td>${p.category || "General"}</td>
+      <td>${p.sku || "—"}</td><td>${money(p.price)}</td><td>${p.stock}</td>
+      <td style="white-space:nowrap;">
+        <button class="btn ghost" data-edit="${p.id}">Edit</button>
+        <button class="btn danger" data-del="${p.id}">Delete</button>
+      </td>
+    </tr>`).join("") || `<tr><td colspan="6" class="empty">No products yet.</td></tr>`;
+  $("productTable").querySelectorAll("[data-edit]").forEach(b => b.onclick = () => editProduct(b.dataset.edit));
+  $("productTable").querySelectorAll("[data-del]").forEach(b => b.onclick = () => {
+    if (confirm("Delete this product?")) {
+      products = products.filter(p => p.id !== b.dataset.del);
+      delete cart[b.dataset.del];
+      saveProducts(); renderProductTable(); renderCats(); renderGrid(); renderCart();
+    }
+  });
+}
+function editProduct(id){
+  const p = products.find(p => p.id === id);
+  if (!p) return;
+  editingId = id;
+  $("pName").value = p.name; $("pPrice").value = p.price;
+  $("pCat").value = p.category || ""; $("pSku").value = p.sku || "";
+  $("pStock").value = p.stock;
+  $("saveProductBtn").textContent = "Update Product";
+  $("cancelEditBtn").style.display = "inline-block";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+function resetProductForm(){
+  editingId = null;
+  ["pName","pPrice","pCat","pSku","pStock"].forEach(id => $(id).value = "");
+  $("saveProductBtn").textContent = "Save Product";
+  $("cancelEditBtn").style.display = "none";
+}
+$("cancelEditBtn").onclick = resetProductForm;
+$("saveProductBtn").onclick = () => {
+  const name = $("pName").value.trim();
+  const price = parseFloat($("pPrice").value);
+  if (!name || isNaN(price) || price < 0) { alert("Please enter a product name and a valid price."); return; }
+  const data = {
+    name, price,
+    category: $("pCat").value.trim() || "General",
+    sku: $("pSku").value.trim(),
+    stock: Math.max(0, parseInt($("pStock").value) || 0)
+  };
+  if (editingId) Object.assign(products.find(p => p.id === editingId), data);
+  else products.push({ id: uid(), ...data });
+  saveProducts(); resetProductForm();
+  renderProductTable(); renderCats(); renderGrid(); renderCart();
+};
+
+/* ---------- Sales ---------- */
+function renderSales(){
+  const today = new Date().toDateString();
+  const todays = sales.filter(s => new Date(s.time).toDateString() === today);
+  $("statToday").textContent = money(todays.reduce((a, s) => a + s.total, 0));
+  $("statCount").textContent = todays.length;
+  $("statAll").textContent = money(sales.reduce((a, s) => a + s.total, 0));
+  $("statItems").textContent = products.length;
+  $("salesTable").innerHTML = sales.slice(0, 50).map(s => `
+    <tr><td>${s.id}</td><td>${new Date(s.time).toLocaleString()}</td>
+    <td>${s.items.reduce((a, i) => a + i.qty, 0)}</td><td>${s.method}</td>
+    <td><strong>${money(s.total)}</strong></td></tr>`).join("")
+    || `<tr><td colspan="5" class="empty">No sales yet.</td></tr>`;
+}
+
+/* ---------- Settings ---------- */
+function renderSettings(){
+  $("storeLabel").textContent = settings.storeName;
+  $("sStore").value = settings.storeName;
+  $("sCurrency").value = settings.currency;
+  $("sTax").value = settings.taxRate;
+}
+$("saveSettingsBtn").onclick = () => {
+  settings.storeName = $("sStore").value.trim() || "My Store";
+  settings.currency = $("sCurrency").value.trim() || "$";
+  settings.taxRate = Math.max(0, parseFloat($("sTax").value) || 0);
+  saveSettings(); renderSettings(); renderGrid(); renderCart();
+  alert("Settings saved.");
+};
+$("exportBtn").onclick = () => {
+  const blob = new Blob([JSON.stringify({ settings, products, sales }, null, 2)],
+    { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "openpos-backup-" + new Date().toISOString().slice(0, 10) + ".json";
+  a.click();
+};
+$("wipeBtn").onclick = () => {
+  if (confirm("Erase ALL products, sales and settings? This cannot be undone.")) {
+    localStorage.removeItem("pos_products");
+    localStorage.removeItem("pos_sales");
+    localStorage.removeItem("pos_settings");
+    location.reload();
+  }
+};
+
+/* ---------- Init ---------- */
+renderSettings();
+renderCats();
+renderGrid();
+renderCart();
+</script>
+</body>
+</html>
