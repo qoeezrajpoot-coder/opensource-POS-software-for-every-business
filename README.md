@@ -34,7 +34,7 @@ stationery stores — any business that needs a fast, simple till.
 ## Getting Started
 
 1. Download this repository (Code → Download ZIP) or clone it:
-   `git clone https://github.com/<your-username>/opensource-POS-software-for-every-business.git`
+   `git clone https://github.com/qoeezrajpoot-coder/opensource-POS-software-for-every-business.git`
 2. Open **`index.html`** in any modern browser (Chrome, Edge, Firefox, Safari).
 3. Go to **Settings** and set your store name, currency, and tax rate.
 4. Go to **Products** and add your catalog (sample products are included so
